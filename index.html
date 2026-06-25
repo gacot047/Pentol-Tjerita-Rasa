@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#b91c1c"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Pentol TR"/>
+<title>Pentol Tjerita Rasa — Keuangan</title>
+<link rel="manifest" href="#" id="manifest-placeholder"/>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --red-dark: #991b1b;
+  --red: #b91c1c;
+  --red-mid: #ef4444;
+  --red-light: #fef2f2;
+  --red-pale: #fff1f2;
+  --orange: #ea580c;
+  --green: #16a34a;
+  --green-light: #f0fdf4;
+  --blue: #2563eb;
+  --amber: #f59e0b;
+  --text: #1e293b;
+  --text-mid: #374151;
+  --text-soft: #64748b;
+  --text-mute: #94a3b8;
+  --border: #e2e8f0;
+  --bg: #fafafa;
+  --white: #fff;
+  --radius: 12px;
+  --shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+html, body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100%; overflow-x: hidden; }
+#app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #f97316 100%);
+  padding: 14px 16px 12px; color: #fff;
+  position: sticky; top: 0; z-index: 100;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.brand { font-size: 17px; font-weight: 900; letter-spacing: -0.5px; }
+.brand-sub { font-size: 10px; opacity: 0.85; margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+.period-picker {
+  background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.4);
+  color: #fff; border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.period-picker option { background: #7f1d1d; color: #fff; }
+
+/* Period tabs */
+.period-tabs { display: flex; background: var(--white); border-bottom: 1px solid var(--border); }
+.period-tab {
+  flex: 1; padding: 9px 4px; border: none; background: none;
+  font-size: 12px; font-weight: 700; color: var(--text-mute); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.period-tab.active { color: var(--red); border-bottom-color: var(--red); }
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  display: flex; background: var(--white); border-top: 1px solid var(--border);
+  max-width: 480px; margin: 0 auto; box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 8px 4px 10px; border: none; background: none;
+  cursor: pointer; color: var(--text-mute); font-size: 10px; font-weight: 600;
+  border-top: 2px solid transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-btn .icon { font-size: 20px; margin-bottom: 2px; }
+.nav-btn.active { color: var(--red); border-top-color: var(--red); }
+
+/* Content */
+.content { flex: 1; padding: 14px 16px 90px; overflow-y: auto; }
+
+/* Cards */
+.card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.card-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.card { background: var(--white); border-radius: var(--radius); padding: 13px 13px; box-shadow: var(--shadow); }
+.card-red { border-top: 3px solid var(--red); }
+.card-green { border-top: 3px solid var(--green); }
+.card-blue { border-top: 3px solid var(--blue); }
+.card-amber { border-top: 3px solid var(--amber); }
+.card-saldo { border-top: 3px solid var(--orange); text-align: center; margin-bottom: 14px; }
+.card-label { font-size: 10px; color: var(--text-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+.card-val { font-size: 14px; font-weight: 800; color: var(--text); }
+.card-val-big { font-size: 22px; font-weight: 900; margin-top: 4px; }
+.card-sub { font-size: 10px; color: var(--text-mute); margin-top: 3px; }
+
+/* Section */
+.section { background: var(--white); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.section-title { font-size: 11px; font-weight: 800; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+/* Item row (penjualan per menu) */
+.item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+.item-row:last-child { border-bottom: none; }
+.item-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.item-detail { font-size: 11px; color: var(--text-mute); margin-top: 1px; }
+.item-val { text-align: right; }
+.item-nominal { font-size: 13px; font-weight: 800; color: var(--red); }
+.item-qty { font-size: 11px; color: var(--text-mute); }
+
+/* Tx row */
+.tx-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #f1f5f9; }
+.tx-row:last-child { border-bottom: none; }
+.tx-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tx-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tx-info { min-width: 0; }
+.tx-kat { font-size: 13px; font-weight: 600; color: var(--text); }
+.tx-note { font-size: 11px; color: var(--text-mute); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.tx-right { text-align: right; flex-shrink: 0; }
+.tx-nominal { font-size: 13px; font-weight: 800; }
+.tx-tgl { font-size: 10px; color: var(--text-mute); margin-top: 1px; }
+
+/* Form */
+.form-title { font-size: 16px; font-weight: 900; color: var(--text); margin-bottom: 16px; }
+.form-section { background: var(--white); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.form-section-title { font-size: 12px; font-weight: 800; color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+label { display: block; font-size: 13px; font-weight: 700; color: var(--text-mid); margin-bottom: 5px; }
+input, select, textarea {
+  display: block; width: 100%; padding: 10px 12px;
+  border: 1.5px solid var(--border); border-radius: 9px;
+  font-size: 14px; color: var(--text); background: var(--white);
+  margin-bottom: 12px; outline: none; font-family: inherit;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--red); }
+textarea { height: 72px; resize: none; }
+
+/* Menu input grid */
+.menu-input-grid { display: flex; flex-direction: column; gap: 10px; }
+.menu-input-row {
+  display: grid; grid-template-columns: 1fr 80px 100px auto;
+  gap: 8px; align-items: center;
+  background: var(--red-pale); border-radius: 9px; padding: 10px 12px;
+}
+.menu-input-row .menu-label { font-size: 13px; font-weight: 700; color: var(--text); }
+.menu-input-row input { margin-bottom: 0; padding: 8px 10px; font-size: 13px; }
+.menu-subtotal { font-size: 12px; font-weight: 800; color: var(--red); text-align: right; min-width: 80px; }
+
+/* Buttons */
+.btn-primary {
+  display: block; width: 100%; padding: 13px 0;
+  background: linear-gradient(90deg, #991b1b, #b91c1c);
+  color: #fff; border: none; border-radius: 10px;
+  font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-green {
+  display: block; width: 100%; padding: 12px 0;
+  background: var(--green); color: #fff; border: none;
+  border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-blue {
+  display: block; width: 100%; padding: 12px 0;
+  background: var(--blue); color: #fff; border: none;
+  border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-outline-red {
+  display: block; width: 100%; padding: 12px 0;
+  background: var(--white); color: var(--red); border: 2px solid var(--red);
+  border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-add {
+  padding: 9px 13px; background: var(--red); color: #fff;
+  border: none; border-radius: 8px; font-size: 13px; font-weight: 700;
+  cursor: pointer; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-sm-del {
+  background: none; border: none; cursor: pointer;
+  font-size: 15px; color: var(--text-mute); padding: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Toggle jenis */
+.toggle-row { display: flex; gap: 10px; margin-bottom: 16px; }
+.toggle-btn {
+  flex: 1; padding: 10px 0; border: 2px solid var(--border);
+  border-radius: 10px; font-size: 13px; font-weight: 700;
+  cursor: pointer; background: var(--white); color: var(--text-mute);
+  -webkit-tap-highlight-color: transparent;
+}
+.toggle-btn.active-red { background: var(--red-light); border-color: var(--red); color: var(--red); }
+.toggle-btn.active-green { background: var(--green-light); border-color: var(--green); color: var(--green); }
+
+/* Riwayat */
+.tgl-header { font-size: 11px; font-weight: 800; color: var(--text-mute); text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 4px; }
+.riwayat-item { position: relative; }
+.del-confirm { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--red-light); border-radius: 8px; margin-top: 4px; font-size: 12px; }
+.btn-del-ya { background: var(--red); color: #fff; border: none; border-radius: 6px; padding: 5px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.btn-del-no { background: var(--border); color: var(--text-mid); border: none; border-radius: 6px; padding: 5px 14px; font-size: 12px; cursor: pointer; }
+
+/* Laporan */
+.laporan-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+.laporan-row:last-child { border-bottom: none; }
+.laporan-total { border-top: 2px solid var(--border) !important; font-weight: 800; padding-top: 9px; margin-top: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { padding: 8px 6px; text-align: right; font-weight: 800; color: var(--text-soft); border-bottom: 2px solid var(--border); font-size: 11px; }
+th:first-child { text-align: left; }
+td { padding: 7px 6px; text-align: right; color: var(--text-mid); border-bottom: 1px solid #f1f5f9; }
+td:first-child { text-align: left; font-weight: 600; }
+tr.hl { background: #fff1f2; }
+
+/* Atur */
+.kat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.kat-chip { background: var(--red-light); color: var(--red); border-radius: 20px; padding: 5px 10px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.chip-del { background: none; border: none; color: var(--red); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 1px; }
+.input-row { display: flex; gap: 8px; align-items: center; }
+.input-row input { flex: 1; margin-bottom: 0; }
+.menu-chip-row { display: flex; align-items: center; justify-content: space-between; background: var(--red-pale); border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; }
+.menu-chip-info { display: flex; flex-direction: column; gap: 2px; }
+.menu-chip-name { font-size: 13px; font-weight: 800; color: var(--text); }
+.menu-chip-price { font-size: 12px; color: var(--red); font-weight: 700; }
+
+/* Err / success */
+.err-msg { color: var(--red); font-size: 13px; margin-bottom: 10px; font-weight: 600; }
+.success-msg { background: var(--green-light); color: #15803d; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 700; margin-top: 10px; }
+.empty { color: var(--text-mute); font-size: 14px; text-align: center; padding: 28px 0; }
+
+/* Badge */
+.badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 20px; margin-left: 4px; }
+.badge-red { background: var(--red-light); color: var(--red); }
+.badge-green { background: var(--green-light); color: var(--green); }
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%);
+  background: #1e293b; color: #fff; padding: 10px 20px;
+  border-radius: 99px; font-size: 13px; font-weight: 600;
+  opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 300;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+/* Install banner */
+#install-banner {
+  display: none; position: fixed; bottom: 65px; left: 0; right: 0;
+  max-width: 480px; margin: 0 auto;
+  background: var(--red-dark); color: #fff;
+  padding: 12px 16px; font-size: 13px; font-weight: 600;
+  align-items: center; justify-content: space-between;
+  z-index: 200; border-radius: 10px 10px 0 0;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.15);
+}
+#install-banner button { background: #fff; color: var(--red-dark); border: none; border-radius: 7px; padding: 7px 14px; font-size: 13px; font-weight: 800; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="brand">🔥 Pentol Tjerita Rasa</div>
+      <div class="brand-sub">CFO Dashboard · Pencatatan Keuangan</div>
+    </div>
+    <select class="period-picker" id="bulanPicker"></select>
+  </div>
+  <div class="period-tabs">
+    <button class="period-tab active" data-period="harian" onclick="setPeriod('harian')">Harian</button>
+    <button class="period-tab" data-period="mingguan" onclick="setPeriod('mingguan')">Mingguan</button>
+    <button class="period-tab" data-period="bulanan" onclick="setPeriod('bulanan')">Bulanan</button>
+  </div>
+  <div class="content" id="content"></div>
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="icon">📊</span>Dashboard</button>
+    <button class="nav-btn" data-tab="penjualan" onclick="switchTab('penjualan')"><span class="icon">🛒</span>Penjualan</button>
+    <button class="nav-btn" data-tab="pengeluaran" onclick="switchTab('pengeluaran')"><span class="icon">💸</span>Keluar</button>
+    <button class="nav-btn" data-tab="laporan" onclick="switchTab('laporan')"><span class="icon">📈</span>Laporan</button>
+    <button class="nav-btn" data-tab="atur" onclick="switchTab('atur')"><span class="icon">⚙️</span>Atur</button>
+  </nav>
+</div>
+<div id="install-banner"><span>📲 Pasang di HP untuk akses cepat!</span><button id="install-btn">Pasang</button></div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════
+const K = { penjualan:'ptr_jual', pengeluaran:'ptr_keluar', menu:'ptr_menu', katKeluar:'ptr_katkeluar', budget:'ptr_bgt' };
+function load(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch{ return d; } }
+function save(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
+
+let penjualan   = load(K.penjualan, []);
+let pengeluaran = load(K.pengeluaran, []);
+let menuList    = load(K.menu, []); // [{id, nama, harga}]
+let katKeluar   = load(K.katKeluar, ['Bahan Baku','Operasional','Gaji/Honor','Gas & Listrik','Marketing','Lain-lain']);
+let budget      = load(K.budget, {});
+
+function saveAll(){ save(K.penjualan,penjualan); save(K.pengeluaran,pengeluaran); save(K.menu,menuList); save(K.katKeluar,katKeluar); save(K.budget,budget); }
+
+// ═══════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════
+const rp = n => 'Rp '+(Number(n)||0).toLocaleString('id-ID');
+const fmtTgl = s => s?new Date(s).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'';
+const ymOf = s => s?s.slice(0,7):'';
+const today = () => new Date().toISOString().slice(0,10);
+const bulanLabel = ym => { const [y,m]=ym.split('-'); return new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}); };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+let filterBulan = today().slice(0,7);
+let currentTab  = 'dashboard';
+let period      = 'harian'; // harian | mingguan | bulanan
+let konfirmDel  = null;
+let formJenisKeluar = 'pengeluaran';
+
+// ═══════════════════════════════════
+//  PERIOD FILTER
+// ═══════════════════════════════════
+function setPeriod(p){
+  period = p;
+  document.querySelectorAll('.period-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-period="${p}"]`).classList.add('active');
+  render();
+}
+
+function getWeekRange(dateStr){
+  const d = new Date(dateStr);
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day===0?-6:1);
+  const mon = new Date(d.setDate(diff));
+  const sun = new Date(mon); sun.setDate(mon.getDate()+6);
+  return { start: mon.toISOString().slice(0,10), end: sun.toISOString().slice(0,10) };
+}
+
+function filterByPeriod(list, tglKey){
+  const t = today();
+  if(period==='harian') return list.filter(x=>x[tglKey]===t);
+  if(period==='mingguan'){
+    const {start,end} = getWeekRange(t);
+    return list.filter(x=>x[tglKey]>=start && x[tglKey]<=end);
+  }
+  return list.filter(x=>ymOf(x[tglKey])===filterBulan);
+}
+
+function periodLabel(){
+  if(period==='harian') return 'Hari Ini ('+fmtTgl(today())+')';
+  if(period==='mingguan'){ const {start,end}=getWeekRange(today()); return fmtTgl(start)+' – '+fmtTgl(end); }
+  return bulanLabel(filterBulan);
+}
+
+// ═══════════════════════════════════
+//  TABS & RENDER
+// ═══════════════════════════════════
+function switchTab(tab){
+  currentTab=tab; konfirmDel=null;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  render();
+}
+
+function render(){
+  updateBulanPicker();
+  const c = document.getElementById('content');
+  if(currentTab==='dashboard')   c.innerHTML=renderDashboard();
+  else if(currentTab==='penjualan')   c.innerHTML=renderFormPenjualan();
+  else if(currentTab==='pengeluaran') c.innerHTML=renderFormPengeluaran();
+  else if(currentTab==='laporan')     c.innerHTML=renderLaporan();
+  else if(currentTab==='atur')        c.innerHTML=renderAtur();
+}
+
+function updateBulanPicker(){
+  const allYm = new Set([...penjualan.map(x=>ymOf(x.tanggal)),...pengeluaran.map(x=>ymOf(x.tanggal))]);
+  allYm.add(today().slice(0,7));
+  const list = Array.from(allYm).sort().reverse();
+  const el = document.getElementById('bulanPicker');
+  el.innerHTML = list.map(b=>`<option value="${b}" ${b===filterBulan?'selected':''}>${bulanLabel(b)}</option>`).join('');
+  el.onchange = e=>{ filterBulan=e.target.value; render(); };
+  // Show/hide picker only when bulanan
+  el.style.display = period==='bulanan' ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════
+function renderDashboard(){
+  const jList = filterByPeriod(penjualan,'tanggal');
+  const kList = filterByPeriod(pengeluaran,'tanggal');
+
+  const totalOmzet = jList.reduce((s,x)=>s+x.total,0);
+  const totalTx    = jList.length;
+  const totalKeluar= kList.reduce((s,x)=>s+x.nominal,0);
+  const laba       = totalOmzet - totalKeluar;
+
+  // Menu terlaris
+  const menuTally = {};
+  jList.forEach(j=>{ (j.items||[]).forEach(i=>{ menuTally[i.nama]=(menuTally[i.nama]||0)+i.qty; }); });
+  const topMenu = Object.entries(menuTally).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  // Omzet per menu
+  const menuOmzet = {};
+  jList.forEach(j=>{ (j.items||[]).forEach(i=>{ menuOmzet[i.nama]=(menuOmzet[i.nama]||0)+(i.qty*i.harga); }); });
+
+  // Pengeluaran per kategori
+  const kelKat = {};
+  kList.forEach(k=>{ kelKat[k.kategori]=(kelKat[k.kategori]||0)+k.nominal; });
+
+  return `
+    <div style="font-size:11px;font-weight:700;color:var(--text-mute);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">${periodLabel()}</div>
+
+    <div class="card card-saldo">
+      <div class="card-label">Laba Bersih</div>
+      <div class="card-val-big" style="color:${laba>=0?'#16a34a':'#dc2626'}">${laba>=0?'+':''}${rp(laba)}</div>
+      <div class="card-sub">Omzet ${rp(totalOmzet)} · Keluar ${rp(totalKeluar)}</div>
+    </div>
+
+    <div class="card-row">
+      <div class="card card-red">
+        <div class="card-label">Total Omzet</div>
+        <div class="card-val">${rp(totalOmzet)}</div>
+        <div class="card-sub">${totalTx} transaksi</div>
+      </div>
+      <div class="card card-amber">
+        <div class="card-label">Pengeluaran</div>
+        <div class="card-val">${rp(totalKeluar)}</div>
+        <div class="card-sub">${kList.length} item</div>
+      </div>
+    </div>
+
+    ${topMenu.length ? `
+    <div class="section">
+      <div class="section-title">Menu Terlaris</div>
+      ${topMenu.map(([nama,qty],i)=>`
+        <div class="laporan-row">
+          <span style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:10px;font-weight:900;color:var(--red);background:var(--red-light);border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center">${i+1}</span>
+            ${nama}
+          </span>
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">
+            <span style="font-weight:800;color:var(--red)">${qty} pcs</span>
+            <span style="font-size:10px;color:var(--text-mute)">${rp(menuOmzet[nama]||0)}</span>
+          </span>
+        </div>`).join('')}
+    </div>` : `<div class="section"><div class="empty">Belum ada data penjualan periode ini.<br/>Tap 🛒 untuk catat penjualan.</div></div>`}
+
+    ${Object.keys(kelKat).length ? `
+    <div class="section">
+      <div class="section-title">Pengeluaran per Kategori</div>
+      ${Object.entries(kelKat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+        <div class="laporan-row">
+          <span>${k}</span>
+          <span style="font-weight:700;color:var(--text-mid)">${rp(v)}</span>
+        </div>`).join('')}
+    </div>` : ''}`;
+}
+
+// ═══════════════════════════════════
+//  FORM PENJUALAN
+// ═══════════════════════════════════
+function renderFormPenjualan(){
+  if(!menuList.length) return `
+    <div class="form-title">Catat Penjualan</div>
+    <div class="section">
+      <div class="empty">Belum ada menu yang terdaftar.<br/>Tambah menu dulu di tab <strong>⚙️ Atur</strong>.</div>
+    </div>`;
+
+  const rows = menuList.map(m=>`
+    <div class="menu-input-row" id="mir-${m.id}">
+      <div>
+        <div class="menu-label">${m.nama}</div>
+        <div style="font-size:11px;color:var(--text-soft)">${rp(m.harga)}/pcs</div>
+      </div>
+      <input type="number" min="0" placeholder="0" id="qty_${m.id}" oninput="hitungSubtotal('${m.id}',${m.harga})" style="text-align:center"/>
+      <div class="menu-subtotal" id="sub_${m.id}">Rp 0</div>
+    </div>`).join('');
+
+  return `
+    <div class="form-title">Catat Penjualan</div>
+    <div class="form-section">
+      <div class="form-section-title">Jumlah Terjual per Menu</div>
+      <div class="menu-input-grid">${rows}</div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Info Transaksi</div>
+      <label>Tanggal</label>
+      <input type="date" id="jTgl" value="${today()}"/>
+      <label>Catatan (opsional)</label>
+      <textarea id="jCatatan" placeholder="Misal: penjualan sore hari, cuaca hujan..."></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="font-size:13px;font-weight:700;color:var(--text-mid)">Total Penjualan</span>
+        <span style="font-size:18px;font-weight:900;color:var(--red)" id="totalJual">Rp 0</span>
+      </div>
+      <div id="jErr" class="err-msg"></div>
+      <button class="btn-primary" onclick="simpanPenjualan()">💾 Simpan Penjualan</button>
+    </div>
+
+    <div class="section" style="margin-top:4px">
+      <div class="section-title">Riwayat Penjualan — ${periodLabel()}</div>
+      ${renderRiwayatPenjualan()}
+    </div>`;
+}
+
+function hitungSubtotal(id, harga){
+  const qty = Number(document.getElementById('qty_'+id).value)||0;
+  document.getElementById('sub_'+id).textContent = rp(qty*harga);
+  hitungTotalJual();
+}
+
+function hitungTotalJual(){
+  let total = 0;
+  menuList.forEach(m=>{
+    const qty = Number(document.getElementById('qty_'+m.id)?.value)||0;
+    total += qty * m.harga;
+  });
+  const el = document.getElementById('totalJual');
+  if(el) el.textContent = rp(total);
+}
+
+function simpanPenjualan(){
+  const tgl = document.getElementById('jTgl').value;
+  const catatan = document.getElementById('jCatatan').value.trim();
+  const errEl = document.getElementById('jErr');
+  const items = menuList.map(m=>({ nama:m.nama, harga:m.harga, qty:Number(document.getElementById('qty_'+m.id)?.value)||0 })).filter(i=>i.qty>0);
+  if(!items.length) return errEl.textContent='Isi minimal 1 menu yang terjual.';
+  if(!tgl) return errEl.textContent='Tanggal wajib diisi.';
+  errEl.textContent='';
+  const total = items.reduce((s,i)=>s+i.qty*i.harga,0);
+  penjualan.unshift({ id:uid(), tanggal:tgl, items, total, catatan });
+  save(K.penjualan, penjualan);
+  showToast('Penjualan disimpan ✓');
+  render();
+}
+
+function renderRiwayatPenjualan(){
+  const list = filterByPeriod(penjualan,'tanggal');
+  if(!list.length) return '<div class="empty">Belum ada penjualan periode ini.</div>';
+  return list.map(j=>`
+    <div class="riwayat-item">
+      <div class="tx-row">
+        <div class="tx-left">
+          <div class="tx-dot" style="background:var(--red)"></div>
+          <div class="tx-info">
+            <div class="tx-kat">${j.items.map(i=>i.nama+' ×'+i.qty).join(', ')}</div>
+            ${j.catatan?`<div class="tx-note">${j.catatan}</div>`:''}
+          </div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-nominal" style="color:var(--red)">${rp(j.total)}</div>
+          <div class="tx-tgl">${fmtTgl(j.tanggal)}</div>
+          <button class="btn-sm-del" onclick="konfirmHapusJual('${j.id}')">🗑</button>
+        </div>
+      </div>
+      ${konfirmDel==='j_'+j.id?`
+        <div class="del-confirm">
+          <span>Hapus transaksi ini?</span>
+          <button class="btn-del-ya" onclick="hapusJual('${j.id}')">Ya, hapus</button>
+          <button class="btn-del-no" onclick="batalHapus()">Batal</button>
+        </div>`:''}
+    </div>`).join('');
+}
+
+function konfirmHapusJual(id){ konfirmDel='j_'+id; render(); }
+function hapusJual(id){ penjualan=penjualan.filter(x=>x.id!==id); save(K.penjualan,penjualan); konfirmDel=null; showToast('Dihapus'); render(); }
+function batalHapus(){ konfirmDel=null; render(); }
+
+// ═══════════════════════════════════
+//  FORM PENGELUARAN
+// ═══════════════════════════════════
+function renderFormPengeluaran(){
+  return `
+    <div class="form-title">Catat Pengeluaran</div>
+    <div class="form-section">
+      <div class="form-section-title">Detail Pengeluaran</div>
+      <label>Nominal (Rp)</label>
+      <input type="text" inputmode="numeric" id="kNominal" placeholder="0" oninput="fmtNominal(this)"/>
+      <label>Kategori</label>
+      <select id="kKat">
+        <option value="">-- Pilih kategori --</option>
+        ${katKeluar.map(k=>`<option value="${k}">${k}</option>`).join('')}
+      </select>
+      <label>Tanggal</label>
+      <input type="date" id="kTgl" value="${today()}"/>
+      <label>Keterangan (opsional)</label>
+      <textarea id="kCatatan" placeholder="Misal: beli tepung terigu 10 kg"></textarea>
+      <div id="kErr" class="err-msg"></div>
+      <button class="btn-primary" onclick="simpanPengeluaran()">💾 Simpan Pengeluaran</button>
+    </div>
+
+    <div class="section" style="margin-top:4px">
+      <div class="section-title">Riwayat Pengeluaran — ${periodLabel()}</div>
+      ${renderRiwayatPengeluaran()}
+    </div>`;
+}
+
+function simpanPengeluaran(){
+  const nominal = Number(document.getElementById('kNominal').value.replace(/\./g,''));
+  const kat     = document.getElementById('kKat').value;
+  const tgl     = document.getElementById('kTgl').value;
+  const catatan = document.getElementById('kCatatan').value.trim();
+  const errEl   = document.getElementById('kErr');
+  if(!nominal||isNaN(nominal)) return errEl.textContent='Nominal harus diisi.';
+  if(!kat) return errEl.textContent='Pilih kategori dulu.';
+  if(!tgl) return errEl.textContent='Tanggal wajib diisi.';
+  errEl.textContent='';
+  pengeluaran.unshift({ id:uid(), tanggal:tgl, nominal, kategori:kat, catatan });
+  save(K.pengeluaran, pengeluaran);
+  showToast('Pengeluaran disimpan ✓');
+  render();
+}
+
+function renderRiwayatPengeluaran(){
+  const list = filterByPeriod(pengeluaran,'tanggal');
+  if(!list.length) return '<div class="empty">Belum ada pengeluaran periode ini.</div>';
+  return list.map(k=>`
+    <div class="riwayat-item">
+      <div class="tx-row">
+        <div class="tx-left">
+          <div class="tx-dot" style="background:var(--amber)"></div>
+          <div class="tx-info">
+            <div class="tx-kat">${k.kategori}</div>
+            ${k.catatan?`<div class="tx-note">${k.catatan}</div>`:''}
+          </div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-nominal" style="color:var(--amber)">-${rp(k.nominal)}</div>
+          <div class="tx-tgl">${fmtTgl(k.tanggal)}</div>
+          <button class="btn-sm-del" onclick="konfirmHapusKeluar('${k.id}')">🗑</button>
+        </div>
+      </div>
+      ${konfirmDel==='k_'+k.id?`
+        <div class="del-confirm">
+          <span>Hapus pengeluaran ini?</span>
+          <button class="btn-del-ya" onclick="hapusKeluar('${k.id}')">Ya, hapus</button>
+          <button class="btn-del-no" onclick="batalHapus()">Batal</button>
+        </div>`:''}
+    </div>`).join('');
+}
+
+function konfirmHapusKeluar(id){ konfirmDel='k_'+id; render(); }
+function hapusKeluar(id){ pengeluaran=pengeluaran.filter(x=>x.id!==id); save(K.pengeluaran,pengeluaran); konfirmDel=null; showToast('Dihapus'); render(); }
+
+// ═══════════════════════════════════
+//  LAPORAN
+// ═══════════════════════════════════
+function renderLaporan(){
+  const jList = filterByPeriod(penjualan,'tanggal');
+  const kList = filterByPeriod(pengeluaran,'tanggal');
+  const totalOmzet  = jList.reduce((s,x)=>s+x.total,0);
+  const totalKeluar = kList.reduce((s,x)=>s+x.nominal,0);
+  const laba = totalOmzet - totalKeluar;
+
+  // Per menu
+  const menuData = {};
+  jList.forEach(j=>(j.items||[]).forEach(i=>{
+    if(!menuData[i.nama]) menuData[i.nama]={qty:0,omzet:0};
+    menuData[i.nama].qty+=i.qty; menuData[i.nama].omzet+=i.qty*i.harga;
+  }));
+
+  // Per kategori keluar
+  const kelKat = {};
+  kList.forEach(k=>{ kelKat[k.kategori]=(kelKat[k.kategori]||0)+k.nominal; });
+
+  // Tren bulanan
+  const allYm = [...new Set([...penjualan.map(x=>ymOf(x.tanggal)),...pengeluaran.map(x=>ymOf(x.tanggal))])].sort();
+  const tren = allYm.map(ym=>{
+    const jl=penjualan.filter(x=>ymOf(x.tanggal)===ym);
+    const kl=pengeluaran.filter(x=>ymOf(x.tanggal)===ym);
+    const o=jl.reduce((s,x)=>s+x.total,0);
+    const k=kl.reduce((s,x)=>s+x.nominal,0);
+    return {ym,o,k,l:o-k};
+  });
+
+  return `
+    <div class="form-title">Laporan</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text-mute);text-transform:uppercase;margin-bottom:12px">${periodLabel()}</div>
+    <button class="btn-green" onclick="exportExcel()">📊 Export ke Excel (.xlsx)</button>
+
+    <div class="section">
+      <div class="section-title">Ringkasan</div>
+      <div class="laporan-row"><span>Total Omzet</span><span style="color:var(--red);font-weight:800">${rp(totalOmzet)}</span></div>
+      <div class="laporan-row"><span>Total Pengeluaran</span><span style="color:var(--amber);font-weight:800">${rp(totalKeluar)}</span></div>
+      <div class="laporan-row laporan-total"><span>Laba Bersih</span><span style="color:${laba>=0?'#16a34a':'#dc2626'}">${laba>=0?'+':''}${rp(laba)}</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Penjualan per Menu</div>
+      ${!Object.keys(menuData).length?'<div class="empty">Tidak ada penjualan.</div>':
+        `<table>
+          <thead><tr><th>Menu</th><th>Qty</th><th>Omzet</th></tr></thead>
+          <tbody>
+            ${Object.entries(menuData).sort((a,b)=>b[1].omzet-a[1].omzet).map(([n,d])=>`
+              <tr><td>${n}</td><td>${d.qty} pcs</td><td style="color:var(--red);font-weight:700">${rp(d.omzet)}</td></tr>`).join('')}
+            <tr style="font-weight:800;background:#fff1f2">
+              <td>TOTAL</td>
+              <td>${Object.values(menuData).reduce((s,d)=>s+d.qty,0)} pcs</td>
+              <td style="color:var(--red)">${rp(totalOmzet)}</td>
+            </tr>
+          </tbody>
+        </table>`}
+    </div>
+
+    <div class="section">
+      <div class="section-title">Pengeluaran per Kategori</div>
+      ${!Object.keys(kelKat).length?'<div class="empty">Tidak ada pengeluaran.</div>':
+        Object.entries(kelKat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{
+          const bgt=budget[k], over=bgt&&v>bgt;
+          return `<div class="laporan-row">
+            <span>${k}${over?'<span class="badge badge-red">⚠️ Over</span>':''}</span>
+            <span style="color:${over?'#dc2626':'var(--text-mid)'};font-weight:700">${rp(v)}</span>
+          </div>`;
+        }).join('')+
+        `<div class="laporan-row laporan-total"><span>Total</span><span style="color:var(--amber)">${rp(totalKeluar)}</span></div>`}
+    </div>
+
+    ${tren.length>1?`
+    <div class="section">
+      <div class="section-title">Tren Bulanan</div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Bulan</th><th style="color:var(--red)">Omzet</th><th style="color:var(--amber)">Keluar</th><th>Laba</th></tr></thead>
+          <tbody>
+            ${tren.map(r=>`
+              <tr class="${r.ym===filterBulan&&period==='bulanan'?'hl':''}">
+                <td>${bulanLabel(r.ym)}</td>
+                <td style="color:var(--red)">${rp(r.o)}</td>
+                <td style="color:var(--amber)">${rp(r.k)}</td>
+                <td style="font-weight:800;color:${r.l>=0?'#16a34a':'#dc2626'}">${r.l>=0?'+':''}${rp(r.l)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`:''}`;
+}
+
+// ═══════════════════════════════════
+//  EXPORT EXCEL
+// ═══════════════════════════════════
+function exportExcel(){
+  const jList = filterByPeriod(penjualan,'tanggal');
+  const kList = filterByPeriod(pengeluaran,'tanggal');
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Detail penjualan
+  const rows1=[['Tanggal','Menu','Qty','Harga Satuan','Subtotal','Catatan']];
+  jList.forEach(j=>{
+    (j.items||[]).forEach(i=>{
+      rows1.push([j.tanggal, i.nama, i.qty, i.harga, i.qty*i.harga, j.catatan||'']);
+    });
+  });
+  const ws1=XLSX.utils.aoa_to_sheet(rows1);
+  ws1['!cols']=[{wch:14},{wch:20},{wch:8},{wch:14},{wch:14},{wch:28}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Penjualan');
+
+  // Sheet 2: Pengeluaran
+  const rows2=[['Tanggal','Kategori','Nominal','Keterangan']];
+  kList.forEach(k=>rows2.push([k.tanggal,k.kategori,k.nominal,k.catatan||'']));
+  const ws2=XLSX.utils.aoa_to_sheet(rows2);
+  ws2['!cols']=[{wch:14},{wch:18},{wch:14},{wch:30}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Pengeluaran');
+
+  // Sheet 3: Ringkasan per menu
+  const menuData={};
+  jList.forEach(j=>(j.items||[]).forEach(i=>{
+    if(!menuData[i.nama]) menuData[i.nama]={qty:0,omzet:0};
+    menuData[i.nama].qty+=i.qty; menuData[i.nama].omzet+=i.qty*i.harga;
+  }));
+  const totalOmzet=jList.reduce((s,x)=>s+x.total,0);
+  const totalKeluar=kList.reduce((s,x)=>s+x.nominal,0);
+  const rows3=[
+    [`LAPORAN ${periodLabel().toUpperCase()}`,'',''],
+    [''],
+    ['PENJUALAN PER MENU','',''],
+    ['Menu','Qty Terjual','Omzet'],
+    ...Object.entries(menuData).sort((a,b)=>b[1].omzet-a[1].omzet).map(([n,d])=>[n,d.qty+' pcs',d.omzet]),
+    ['TOTAL', Object.values(menuData).reduce((s,d)=>s+d.qty,0)+' pcs', totalOmzet],
+    [''],
+    ['RINGKASAN','',''],
+    ['Total Omzet','',totalOmzet],
+    ['Total Pengeluaran','',totalKeluar],
+    ['Laba Bersih','',totalOmzet-totalKeluar],
+  ];
+  const ws3=XLSX.utils.aoa_to_sheet(rows3);
+  ws3['!cols']=[{wch:24},{wch:14},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Ringkasan');
+
+  // Sheet 4: Tren bulanan
+  const allYm=[...new Set([...penjualan.map(x=>ymOf(x.tanggal)),...pengeluaran.map(x=>ymOf(x.tanggal))])].sort();
+  const rows4=[['Bulan','Omzet','Pengeluaran','Laba']];
+  allYm.forEach(ym=>{
+    const o=penjualan.filter(x=>ymOf(x.tanggal)===ym).reduce((s,x)=>s+x.total,0);
+    const k=pengeluaran.filter(x=>ymOf(x.tanggal)===ym).reduce((s,x)=>s+x.nominal,0);
+    rows4.push([bulanLabel(ym),o,k,o-k]);
+  });
+  const ws4=XLSX.utils.aoa_to_sheet(rows4);
+  ws4['!cols']=[{wch:20},{wch:16},{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws4,'Tren Bulanan');
+
+  const fname = `PentolTR-${period}-${today()}.xlsx`;
+  XLSX.writeFile(wb,fname);
+  showToast('File Excel berhasil diunduh ✓');
+}
+
+// ═══════════════════════════════════
+//  PENGATURAN
+// ═══════════════════════════════════
+function renderAtur(){
+  const menuHtml = menuList.length
+    ? menuList.map(m=>`
+      <div class="menu-chip-row">
+        <div class="menu-chip-info">
+          <div class="menu-chip-name">${m.nama}</div>
+          <div class="menu-chip-price">${rp(m.harga)} / pcs</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button onclick="editMenu('${m.id}')" style="background:none;border:1.5px solid var(--border);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--text-mid)">Edit</button>
+          <button class="chip-del" onclick="hapusMenu('${m.id}')">×</button>
+        </div>
+      </div>`).join('')
+    : '<div class="empty" style="padding:16px 0">Belum ada menu. Tambah di bawah.</div>';
+
+  return `
+    <div class="form-title">Pengaturan</div>
+
+    <div class="section">
+      <div class="section-title">Daftar Menu & Harga</div>
+      ${menuHtml}
+      <div style="margin-top:12px">
+        <label>Nama Menu Baru</label>
+        <input type="text" id="newMenuNama" placeholder="Misal: Pentol Keju"/>
+        <label>Harga (Rp)</label>
+        <input type="text" inputmode="numeric" id="newMenuHarga" placeholder="0" oninput="fmtNominal(this)"/>
+        <button class="btn-primary" onclick="tambahMenu()">+ Tambah Menu</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Kategori Pengeluaran</div>
+      <div class="kat-chips">
+        ${katKeluar.map(k=>`
+          <span class="kat-chip">${k}
+            <button class="chip-del" onclick="hapusKatKeluar('${k.replace(/'/g,"\\'")}')">×</button>
+          </span>`).join('')}
+      </div>
+      <div class="input-row">
+        <input type="text" id="newKatKeluar" placeholder="Tambah kategori..."/>
+        <button class="btn-add" onclick="tambahKatKeluar()">Tambah</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Target Budget Pengeluaran / Bulan</div>
+      ${katKeluar.map(k=>`
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+          <label style="flex:1;margin-bottom:0;font-size:13px">${k}</label>
+          <input type="text" inputmode="numeric" id="bgt_${k.replace(/\s/g,'_')}"
+            style="width:130px;margin-bottom:0;text-align:right"
+            placeholder="0"
+            value="${budget[k]?Number(budget[k]).toLocaleString('id-ID'):''}"
+            oninput="fmtNominal(this)"/>
+        </div>`).join('')}
+      <button class="btn-primary" onclick="simpanBudget()">Simpan Budget</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Data & Backup</div>
+      <button class="btn-blue" onclick="exportExcelAll()">📊 Export Semua Data Excel</button>
+      <button class="btn-blue" style="background:#0891b2" onclick="exportJson()">📁 Backup Data (JSON)</button>
+      <label for="importFile" style="display:block;text-align:center;cursor:pointer;padding:12px 0;margin-bottom:10px;border-radius:10px;color:#fff;background:linear-gradient(90deg,#15803d,#16a34a);font-weight:800;font-size:14px">
+        📂 Restore dari Backup (JSON)
+      </label>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJson(event)"/>
+      <button class="btn-outline-red" onclick="hapusSemua()">🗑 Hapus Semua Data</button>
+    </div>`;
+}
+
+function tambahMenu(){
+  const nama  = document.getElementById('newMenuNama').value.trim();
+  const harga = Number(document.getElementById('newMenuHarga').value.replace(/\./g,''));
+  if(!nama) return showToast('Nama menu wajib diisi!');
+  if(!harga||harga<=0) return showToast('Harga harus lebih dari 0!');
+  if(menuList.find(m=>m.nama.toLowerCase()===nama.toLowerCase())) return showToast('Menu sudah ada!');
+  menuList.push({ id:uid(), nama, harga });
+  save(K.menu,menuList);
+  document.getElementById('newMenuNama').value='';
+  document.getElementById('newMenuHarga').value='';
+  showToast(`${nama} ditambahkan ✓`);
+  render();
+}
+
+function hapusMenu(id){
+  if(!confirm('Hapus menu ini?')) return;
+  menuList=menuList.filter(m=>m.id!==id);
+  save(K.menu,menuList); showToast('Menu dihapus'); render();
+}
+
+function editMenu(id){
+  const m = menuList.find(x=>x.id===id);
+  if(!m) return;
+  const nama  = prompt('Nama menu:', m.nama);
+  if(!nama) return;
+  const harga = prompt('Harga per pcs (Rp):', m.harga);
+  if(!harga||isNaN(Number(harga))) return;
+  m.nama=nama.trim(); m.harga=Number(harga);
+  save(K.menu,menuList); showToast('Menu diupdate ✓'); render();
+}
+
+function tambahKatKeluar(){
+  const val = document.getElementById('newKatKeluar').value.trim();
+  if(!val) return;
+  if(katKeluar.includes(val)) return showToast('Kategori sudah ada!');
+  katKeluar.push(val); save(K.katKeluar,katKeluar);
+  document.getElementById('newKatKeluar').value='';
+  showToast('Kategori ditambahkan ✓'); render();
+}
+
+function hapusKatKeluar(k){
+  katKeluar=katKeluar.filter(x=>x!==k);
+  save(K.katKeluar,katKeluar); render();
+}
+
+function simpanBudget(){
+  const result={};
+  katKeluar.forEach(k=>{
+    const el=document.getElementById('bgt_'+k.replace(/\s/g,'_'));
+    if(el){ const n=Number(el.value.replace(/\./g,'').replace(/[^\d]/g,'')); if(n>0) result[k]=n; }
+  });
+  budget=result; save(K.budget,budget);
+  showToast('Budget disimpan ✓');
+}
+
+function exportExcelAll(){
+  const wb=XLSX.utils.book_new();
+  const rows=[['Tanggal','Menu','Qty','Harga Satuan','Subtotal','Catatan']];
+  penjualan.forEach(j=>(j.items||[]).forEach(i=>rows.push([j.tanggal,i.nama,i.qty,i.harga,i.qty*i.harga,j.catatan||''])));
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:14},{wch:20},{wch:8},{wch:14},{wch:14},{wch:28}];
+  XLSX.utils.book_append_sheet(wb,ws,'Semua Penjualan');
+  const rows2=[['Tanggal','Kategori','Nominal','Keterangan']];
+  pengeluaran.forEach(k=>rows2.push([k.tanggal,k.kategori,k.nominal,k.catatan||'']));
+  const ws2=XLSX.utils.aoa_to_sheet(rows2);
+  ws2['!cols']=[{wch:14},{wch:18},{wch:14},{wch:30}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Semua Pengeluaran');
+  XLSX.writeFile(wb,`PentolTR-ALL-${today()}.xlsx`);
+  showToast('Semua data berhasil diexport ✓');
+}
+
+function exportJson(){
+  const data={penjualan,pengeluaran,menuList,katKeluar,budget};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`pentol-backup-${today()}.json`; a.click();
+  showToast('Backup berhasil diunduh ✓');
+}
+
+function importJson(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(d.penjualan){ penjualan=d.penjualan; save(K.penjualan,penjualan); }
+      if(d.pengeluaran){ pengeluaran=d.pengeluaran; save(K.pengeluaran,pengeluaran); }
+      if(d.menuList){ menuList=d.menuList; save(K.menu,menuList); }
+      if(d.katKeluar){ katKeluar=d.katKeluar; save(K.katKeluar,katKeluar); }
+      if(d.budget){ budget=d.budget; save(K.budget,budget); }
+      showToast('Data berhasil dipulihkan ✓'); render();
+    }catch{ showToast('File tidak valid!'); }
+  };
+  reader.readAsText(file);
+}
+
+function hapusSemua(){
+  if(!confirm('Yakin hapus SEMUA data? Tidak bisa dikembalikan kecuali ada backup!')) return;
+  penjualan=[]; pengeluaran=[]; save(K.penjualan,[]); save(K.pengeluaran,[]);
+  showToast('Semua data dihapus'); render();
+}
+
+// ═══════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════
+function fmtNominal(el){
+  const clean=el.value.replace(/[^\d]/g,'');
+  el.value=clean?Number(clean).toLocaleString('id-ID'):'';
+}
+
+let toastTimer;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ═══════════════════════════════════
+//  PWA
+// ═══════════════════════════════════
+const manifestData={
+  name:'Pentol Tjerita Rasa — Keuangan',short_name:'Pentol TR',
+  description:'CFO Dashboard Pentol Tjerita Rasa',
+  start_url:'.',display:'standalone',
+  background_color:'#fafafa',theme_color:'#b91c1c',
+  icons:[{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔥</text></svg>',sizes:'192x192',type:'image/svg+xml'}]
+};
+const mblob=new Blob([JSON.stringify(manifestData)],{type:'application/json'});
+document.getElementById('manifest-placeholder').href=URL.createObjectURL(mblob);
+
+if('serviceWorker' in navigator){
+  const swCode=`
+    const CACHE='ptr-v1';
+    self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll([self.location.pathname])));self.skipWaiting();});
+    self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
+    self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});
+  `;
+  const swBlob=new Blob([swCode],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+}
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  const banner=document.getElementById('install-banner');
+  banner.style.display='flex';
+  document.getElementById('install-btn').onclick=async()=>{
+    banner.style.display='none';
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt=null;
+  };
+});
+
+render();
+</script>
+</body>
+</html>
